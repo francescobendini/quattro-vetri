@@ -300,5 +300,5 @@ const Scenes = (() => {
       g.drawImage(palms, 0, 0, W, H);
     };
   }
-  return { birds, rain, lava, gallery, pool, DPR };
+  return { tools: { layer, grad, glow, sprite, ell, smooth, hill, seeded, frond, R }, birds, rain, lava, gallery, pool, DPR };
 })();

@@ -119,6 +119,14 @@ const Sound = (() => {
         return i % 4 ? 560 : 1120;
       });
     },
+    vetta(g) { // vento in quota
+      const w = bed(g, noiseBuf, 'bandpass', 480, 1.6, .13), l = ac.createOscillator(), lf = ac.createGain(), lg = ac.createGain(); l.frequency.value = .13; lf.gain.value = 190; lg.gain.value = .06; l.connect(lf).connect(w.fl.frequency); l.connect(lg).connect(w.gn.gain); l.start(); g.parts = [l];
+    },
+    discesa(g, every) { // sci sulla neve e un motivetto allegro
+      const w = bed(g, noiseBuf, 'bandpass', 1500, .5, .12), l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = .5; lg.gain.value = .07; l.connect(lg).connect(w.gn.gain); l.start(); g.parts = [l];
+      const m = [0, 4, 7, 12, 11, 7, 4, 7, 5, 9, 12, 17, 16, 12, 9, 5]; let i = 0;
+      every(() => { const f = 392 * Math.pow(2, m[i % 16] / 12), t = ac.currentTime + .02; tone(g, t, .3, f, f, .1, 'triangle', .004); if (i % 2 === 0) tone(g, t, .22, f / 4, f / 4, .16, 'triangle', .004); i++; return 165; });
+    },
     pool(g, every) {
       const w = bed(g, noiseBuf, 'lowpass', 620, .4, .06), l = ac.createOscillator(), lg = ac.createGain();
       l.frequency.value = .16; lg.gain.value = .035; l.connect(lg).connect(w.gn.gain); l.start();
@@ -127,6 +135,30 @@ const Sound = (() => {
       every(() => { const c = ch[k >> 1 & 3], up = k++ % 2; c.forEach((n, i) => tone(i % 2 ? wet : g, ac.currentTime + .02 + (up ? 5 - i : i) * .3, 2.2, 261.63 * Math.pow(2, n / 12), 261.63 * Math.pow(2, n / 12), .06, 'sine', .02)); return 1900; });
     }
   };
+  // voce sintetica: `f` è l'altezza nel tempo, `v` le risonanze della vocale
+  function voice(out, t, dur, f, v, g, breath = .1) {
+    const e = ac.createGain(), o = ac.createOscillator(), n = ac.createBufferSource(), ng = ac.createGain();
+    e.gain.setValueAtTime(.0001, t); e.gain.linearRampToValueAtTime(g, t + min_(.05, dur * .3)); e.gain.setValueAtTime(g, t + dur * .6); e.gain.linearRampToValueAtTime(.0001, t + dur);
+    o.type = 'sawtooth'; f.forEach((x, i) => i ? o.frequency.linearRampToValueAtTime(x, t + dur * i / (f.length - 1)) : o.frequency.setValueAtTime(x, t));
+    n.buffer = noiseBuf; ng.gain.value = breath; n.connect(ng);
+    v.forEach(([q, a]) => { const b = ac.createBiquadFilter(), bg = ac.createGain(); b.type = 'bandpass'; b.frequency.value = q; b.Q.value = 7; bg.gain.value = a; o.connect(b); ng.connect(b); b.connect(bg).connect(e); });
+    e.connect(out); const w = ac.createGain(); w.gain.value = .25; e.connect(w).connect(verb); o.start(t); o.stop(t + dur + .05); n.start(t, R(0, 2)); n.stop(t + dur + .05);
+  }
+  const min_ = Math.min, OH = [[430, 1], [820, .7], [2500, .12]], AH = [[850, 1], [1300, .7], [2800, .3]];
+  function hiss(out, t, dur, f0, f1, g, q = .8) { const s = ac.createBufferSource(), f = ac.createBiquadFilter(), e = ac.createGain(); s.buffer = noiseBuf; s.loop = true; f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); e.gain.setValueAtTime(g, t); e.gain.exponentialRampToValueAtTime(.0001, t + dur); s.connect(f).connect(e).connect(out); s.start(t); s.stop(t + dur + .05); }
+  const effects = {
+    // un piccolo pubblico: "oooOOOooh!"
+    stupore(t) { [165, 196, 220, 262, 330, 392].forEach((f, i) => voice(master, t + R(0, .12), 1.5 + R(0, .3), [f * .85, f * 1.45, f * 1.3, f * .9], OH, .3, .12)); },
+    naah(t) { tone(master, t, .22, 311, 300, .16, 'triangle'); tone(master, t + .26, .22, 294, 283, .16, 'triangle'); tone(master, t + .52, .8, 277, 196, .18, 'triangle'); },
+    risata(t) { let x = t; [[9, 420], [7, 460]].forEach(([n, f]) => { for (let i = 0; i < n; i++) { const p = f * (1.12 - i * .035); voice(master, x, .12, [p * 1.12, p * .9], AH, .55 * (1 - i * .06), .3); x += .17; } x += .32; }); },
+    risataLui(t) { for (let i = 0; i < 6; i++) voice(master, t + i * .19, .13, [205 - i * 5, 165], AH, .5, .25); },
+    capriola(t) { tone(master, t, 1, 900, 260, .13, 'sine', .02); },
+    tonfo(t) { tone(master, t, .3, 170, 50, .6, 'sine', .004); hiss(master, t, .5, 1600, 350, .4); },
+    salto(t) { tone(master, t, 1, 330, 1250, .13, 'sine', .03); tone(master, t + 1.02, .95, 1250, 300, .13, 'sine', .02); hiss(master, t, 1.6, 700, 2200, .12); voice(master, t + .15, 1.3, [300, 520, 610, 420], OH, .3, .1); },
+    tuffo(t) { hiss(master, t, .9, 2600, 420, .75, .5); tone(master, t, .35, 210, 60, .5, 'sine', .004); for (let i = 0; i < 9; i++) { const f = R(260, 700); tone(master, t + .35 + i * .09 + R(0, .05), .1, f, f * 1.9, .1); } }
+  };
+  function fx(n) { if (ac && effects[n]) effects[n](ac.currentTime + .02); }
+
   function play(name) {
     if (!ac) return;
     stop();
@@ -148,5 +180,5 @@ const Sound = (() => {
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
   // dopo una chiamata o un blocco schermo iOS può sospendere l'audio: il tocco lo riattiva
   document.addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume(); });
-  return { start, play, stop, boom, riser, sing, chime, nope, mute, onSing: null, _setup: setup, _scenes: scenes };
+  return { start, play, stop, boom, riser, fx, sing, chime, nope, mute, onSing: null, _setup: setup, _scenes: scenes };
 })();

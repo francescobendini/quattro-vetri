@@ -8,7 +8,7 @@
     { scene: 'lava', piece: 'MA', q: 'Non mi vedi, ma ti faccio sudare. Vivo nella lava, nel deserto e in una stanza di legno. Chi sono?', o: ['La sete', 'La sabbia', 'Il calore'], ok: 2, hint: 'In una stanza di legno si sta seduti, in silenzio, con un asciugamano.', win: 'Il calore' },
     { scene: 'gallery', piece: 'A', q: 'Stiamo ferme da secoli e tutti vengono a guardarci. Siamo di marmo e a Firenze siamo di casa. Chi siamo?', o: ['Le guardie', 'Le sculture', 'Le colonne'], ok: 1, hint: 'Una di noi ha sfidato Golia.', win: 'Le sculture' }
   ];
-  let W, H, draw, name = 'birds', t = 0, prev = 0, step = -1, fogOn = true, fade = 0, onClear = null, wiping = false;
+  let W, H, draw, name = 'birds', t = 0, prev = 0, step = -1, fogOn = true, fade = 0, onClear = null, wiping = false, fadeLen = 1.1;
   let cells, need, runs = [];
 
   function size() {
@@ -67,20 +67,25 @@
     { p: [['si farà perdonare con un bel regalo.', 'mano']], hold: 2600, riser: true }
   ];
   const PASSO = 330; // millisecondi tra una parola e l'altra
-  let beat = -1, timer = 0;
+  const SCHERZO = [
+    { p: [['Naaah…', 'mano saluto']], hold: 900, fx: 'naah' },
+    { p: [['Asmana l’abbiamo già vissuta.', 'mano']], hold: 1500 },
+    { p: [['Andiamo alla ricerca di altri posti stupendi.', 'mano']], hold: 1900 }
+  ];
+  let beat = -1, timer = 0, copione = PROLOGO, palco = 'frase', dopo = null;
   function prologo() {
-    beat = -1; clearTimeout(timer); $('frase').replaceChildren(); $('frase').className = 'frase'; $('prologo').className = 'prologo'; $('start').hidden = true; show('prologo');
+    beat = -1; copione = PROLOGO; palco = 'frase'; dopo = viaPrologo; clearTimeout(timer); $('frase').replaceChildren(); $('frase').className = 'frase'; $('prologo').className = 'prologo'; $('start').hidden = true; show('prologo');
     Sound.play('suspense'); timer = setTimeout(avanti, calm ? 300 : 2200);
   }
   function avanti() {
-    clearTimeout(timer); const b = PROLOGO[++beat], box = $('frase');
-    if (!b) return viaPrologo();
+    clearTimeout(timer); const b = copione[++beat], box = $(palco);
+    if (!b) return dopo();
     box.classList.add('esce');
     timer = setTimeout(() => {
       box.replaceChildren(); box.classList.remove('esce'); let n = 0;
       b.p.forEach(([txt, cls]) => { const p = el('p', cls); txt.split(' ').forEach(w => { const s = el('span', '', w); s.style.animationDelay = n++ * PASSO + 'ms'; p.append(s, ' '); }); box.append(p); });
       if (b.cuore) { const s = el('span', 'cuore'); s.style.animationDelay = n++ * PASSO + 500 + 'ms'; s.append(el('i', '', '❤️')); box.lastChild.append(s); }
-      if (b.boom) Sound.boom();
+      if (b.boom) Sound.boom(); if (b.fx) Sound.fx(b.fx);
       const len = n * PASSO + 900 + b.hold; if (b.riser) Sound.riser(len / 1000);
       timer = setTimeout(avanti, len);
     }, beat ? 950 : 0);
@@ -90,13 +95,51 @@
     timer = setTimeout(() => { go(0); $('prologo').classList.add('via'); timer = setTimeout(() => show('prologo', false), 2300); }, 1100);
   }
 
+  /* ----- finale: scherzetto, neve, piscina ----- */
+  function scherzetto() {
+    // per un attimo sembra che il regalo si apra davvero...
+    show('final', false); fadeLen = 1.1; clearFog(); Sound.fx('stupore');
+    timer = setTimeout(() => {
+      Sound.stop(); mist(); fc.style.pointerEvents = 'none'; if (fc.animate) fc.animate([{ opacity: 0 }, { opacity: 1 }], 700);
+      $('scherzo').replaceChildren(); $('scherzo').className = 'frase scherzo'; show('scherzo'); beat = -1; copione = SCHERZO; palco = 'scherzo'; dopo = vetta; timer = setTimeout(avanti, 500);
+    }, 2300);
+  }
+  function vetta() {
+    $('scherzo').classList.add('esce');
+    timer = setTimeout(() => {
+      show('scherzo', false); Scenes.neve.reset(); setScene('neve'); mist(); fc.style.pointerEvents = 'none'; Sound.play('vetta'); fadeLen = 3.2;
+      onClear = () => { fadeLen = 1.1; posaTocchi(); tocchi.forEach(b => b.disabled = false); show('vetta'); }; clearFog();
+    }, 1000);
+  }
+  const tocchi = [...document.querySelectorAll('.tocca')];
+  function posaTocchi() { if (name === 'neve') tocchi.forEach((b, i) => { const [x, y, w, h] = draw.where(i); b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`; }); }
+  tocchi.forEach((b, i) => b.addEventListener('click', () => {
+    b.disabled = true; Sound.chime();
+    if (draw.tap(i)) timer = setTimeout(() => { show('vetta', false); if (calm) { draw.end(); logo(); } else draw.start(); }, 900);
+  }));
+  Scenes.neve.on = n => {
+    if (n === 'via' || n === 'riparte') Sound.play('discesa');
+    if (n === 'cade') { Sound.play('vetta'); Sound.fx('capriola'); }
+    if (n === 'tonfo') Sound.fx('tonfo');
+    if (n === 'ride') { Sound.fx('risata'); setTimeout(() => Sound.fx('risataLui'), 1500); }
+    if (n === 'salto') { Sound.stop(); Sound.fx('salto'); }
+    if (n === 'tuffo1' || n === 'tuffo0') Sound.fx('tuffo');
+    if (n === 'tuffo0') Sound.play('pool');
+    if (n === 'fine') logo();
+  };
+  function logo() {
+    save(1); $('logo').className = 'logo'; show('logo');
+    timer = setTimeout(() => { Sound.chime(); biglietto(); $('logo').classList.add('via'); timer = setTimeout(() => show('logo', false), 1200); }, 4600);
+  }
+  function biglietto() { show('voucher'); $('voucher').scrollTop = 0; document.querySelector('.ticket').focus({ preventScroll: true }); }
+
   /* ----- ciclo ----- */
   function frame(ms) {
-    const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms; t += calm ? dt * .3 : dt;
+    const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms; t += calm && name !== 'neve' ? dt * .3 : dt;
     g.setTransform(Scenes.DPR, 0, 0, Scenes.DPR, 0, 0); draw(g, t);
     if (fogOn) {
       if (runs.length) runDrips(dt);
-      if (fade) { fade += dt / 1.100; fc.style.opacity = Math.max(0, 1 - fade); if (fade >= 1) { fogOn = false; const cb = onClear; onClear = null; cb && cb(); } }
+      if (fade) { fade += dt / fadeLen; fc.style.opacity = Math.max(0, 1 - fade); if (fade >= 1) { fogOn = false; const cb = onClear; onClear = null; cb && cb(); } }
     }
     requestAnimationFrame(frame);
   }
@@ -127,13 +170,12 @@
   }
   $('form').addEventListener('submit', e => {
     e.preventDefault(); const w = $('word').value.normalize('NFD').toLowerCase().replace(/[^a-z]/g, '');
-    if (/asman/.test(w)) { $('word').blur(); return open(); }
+    if (/asman/.test(w)) { $('word').blur(); Sound.chime(); return scherzetto(); }
     if (!w) { $('msg').textContent = 'Scrivi la parola sulla riga.'; return; }
     Sound.nope(); $('msg').textContent = ['Non è questa. Usa tutti e quattro i pezzi.', 'Quasi. Comincia con A.', 'Comincia con A, poi S. In fondo c’è NA.'][Math.min(tries++, 2)];
     $('form').classList.remove('shake'); void $('form').offsetWidth; $('form').classList.add('shake');
   });
-  const save = v => { try { v ? localStorage.setItem('regalo', '1') : localStorage.removeItem('regalo'); } catch (_) {} }, saved = () => { try { return localStorage.getItem('regalo'); } catch (_) { return null; } };
-  function open() { save(1); Sound.chime(); show('final', false); scrollTo(0, 0); show('voucher'); $('voucher').scrollTop = 0; clearFog(); document.querySelector('.ticket').focus({ preventScroll: true }); }
+  const save = v => { try { v ? localStorage.setItem('regalo-neve', '1') : localStorage.removeItem('regalo-neve'); } catch (_) {} }, saved = () => { try { return localStorage.getItem('regalo-neve'); } catch (_) { return null; } };
 
   function sound() { Sound.start(); show('sound'); }
   $('start').onclick = e => { e.stopPropagation(); sound(); prologo(); };
@@ -147,11 +189,11 @@
 
   let lw = innerWidth;
   addEventListener('resize', () => { // la tastiera cambia solo l'altezza: in quel caso non si ridisegna
-    if (innerWidth === lw && document.activeElement === $('word')) return; lw = innerWidth; const was = fogOn; size(); if (was) { mist(); if (step >= 4) fc.style.pointerEvents = 'none'; }
+    if (innerWidth === lw && document.activeElement === $('word')) return; lw = innerWidth; const was = fogOn; size(); posaTocchi(); if (was) { mist(); if (step >= 4) fc.style.pointerEvents = 'none'; }
   });
 
   size();
-  if (saved()) { step = 5; setScene('pool'); fogOn = false; fc.style.opacity = 0; fc.style.pointerEvents = 'none'; show('prologo', false); show('voucher'); }
+  if (saved()) { step = 5; setScene('neve'); draw.end(); fogOn = false; fc.style.opacity = 0; fc.style.pointerEvents = 'none'; show('prologo', false); show('voucher'); }
   else mist();
   requestAnimationFrame(frame);
 })();

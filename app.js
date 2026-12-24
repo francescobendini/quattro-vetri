@@ -8,7 +8,7 @@
     { scene: 'lava', piece: 'MA', q: 'Non mi vedi, ma ti faccio sudare. Vivo nella lava, nel deserto e in una stanza di legno. Chi sono?', o: ['La sete', 'La sabbia', 'Il calore'], ok: 2, hint: 'In una stanza di legno si sta seduti, in silenzio, con un asciugamano.', win: 'Il calore' },
     { scene: 'gallery', piece: 'A', q: 'Stiamo ferme da secoli e tutti vengono a guardarci. Siamo di marmo e a Firenze siamo di casa. Chi siamo?', o: ['Le guardie', 'Le sculture', 'Le colonne'], ok: 1, hint: 'Una di noi ha sfidato Golia.', win: 'Le sculture' }
   ];
-  let W, H, draw, name = 'lights', t = 0, prev = 0, step = -1, fogOn = true, fade = 0, onClear = null, wiping = false, intro = 0;
+  let W, H, draw, name = 'birds', t = 0, prev = 0, step = -1, fogOn = true, fade = 0, onClear = null, wiping = false;
   let cells, need, runs = [];
 
   function size() {
@@ -57,18 +57,37 @@
   for (const ev of ['pointerup', 'pointercancel']) fc.addEventListener(ev, () => last = null);
   $('wipe').addEventListener('click', clearFog);
 
-  /* ----- scritta "Martina" sul vetro ----- */
-  let ink = null;
-  function prepInk() {
-    const c = document.createElement('canvas'); c.width = fc.width; c.height = fc.height; const q = c.getContext('2d'); q.scale(Scenes.DPR, Scenes.DPR);
-    let px = 260; q.font = `${px}px Dito`; px = Math.min(px * (Math.min(W, 560) * .86) / q.measureText('Martina').width, H * .34); q.font = `${px}px Dito`; q.textAlign = 'center'; q.lineWidth = px * .035; q.lineJoin = q.lineCap = 'round';
-    q.save(); q.translate(W / 2, H * .4); q.rotate(-.07); q.fillText('Martina', 0, 0); q.strokeText('Martina', 0, 0); q.restore(); ink = c; intro = 0;
+  /* ----- prologo ----- */
+  const PROLOGO = [
+    { p: [['Ciao Bebi', 'mano saluto']], cuore: true, hold: 2600 },
+    { p: [['Eccoci al secondo episodio di:']], hold: 1500 },
+    { p: [['Regali digitali da parte del tuo fidanzato.', 'mano']], hold: 2800, boom: true },
+    { p: [['Siccome il tuo fidanzato è molto fissato con l’intelligenza artificiale']], hold: 2000 },
+    { p: [['e ogni tanto parla più con Claude che con te,']], hold: 2400, boom: true },
+    { p: [['si farà perdonare con un bel regalo.', 'mano']], hold: 2600, riser: true }
+  ];
+  const PASSO = 330; // millisecondi tra una parola e l'altra
+  let beat = -1, timer = 0;
+  function prologo() {
+    beat = -1; clearTimeout(timer); $('frase').replaceChildren(); $('frase').className = 'frase'; $('prologo').className = 'prologo'; $('start').hidden = true; show('prologo');
+    Sound.play('suspense'); timer = setTimeout(avanti, calm ? 300 : 2200);
   }
-  function writeInk(dt) {
-    if (!ink || intro >= 1) return; const a = intro; intro = Math.min(1, intro + (calm ? 1 : dt / 2.300));
-    f.globalCompositeOperation = 'destination-out'; const D = Scenes.DPR, x0 = Math.floor(a * fc.width), x1 = Math.floor(intro * fc.width); if (x1 <= x0) { intro = a + dt / 2.3; return; }
-    f.drawImage(ink, x0, 0, x1 - x0, fc.height, x0 / D, 0, (x1 - x0) / D, H);
-    if (intro >= 1) [.2, .43, .7, .86].forEach(u => drip(W * u, H * (.4 - (u - .5) * .07 * W / H)));
+  function avanti() {
+    clearTimeout(timer); const b = PROLOGO[++beat], box = $('frase');
+    if (!b) return viaPrologo();
+    box.classList.add('esce');
+    timer = setTimeout(() => {
+      box.replaceChildren(); box.classList.remove('esce'); let n = 0;
+      b.p.forEach(([txt, cls]) => { const p = el('p', cls); txt.split(' ').forEach(w => { const s = el('span', '', w); s.style.animationDelay = n++ * PASSO + 'ms'; p.append(s, ' '); }); box.append(p); });
+      if (b.cuore) { const s = el('span', 'cuore'); s.style.animationDelay = n++ * PASSO + 500 + 'ms'; s.append(el('i', '', '❤️')); box.lastChild.append(s); }
+      if (b.boom) Sound.boom();
+      const len = n * PASSO + 900 + b.hold; if (b.riser) Sound.riser(len / 1000);
+      timer = setTimeout(avanti, len);
+    }, beat ? 950 : 0);
+  }
+  function viaPrologo() {
+    Sound.stop(); $('frase').classList.add('esce');
+    timer = setTimeout(() => { go(0); $('prologo').classList.add('via'); timer = setTimeout(() => show('prologo', false), 2300); }, 1100);
   }
 
   /* ----- ciclo ----- */
@@ -76,7 +95,6 @@
     const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms; t += calm ? dt * .3 : dt;
     g.setTransform(Scenes.DPR, 0, 0, Scenes.DPR, 0, 0); draw(g, t);
     if (fogOn) {
-      if (step < 0) writeInk(dt);
       if (runs.length) runDrips(dt);
       if (fade) { fade += dt / 1.100; fc.style.opacity = Math.max(0, 1 - fade); if (fade >= 1) { fogOn = false; const cb = onClear; onClear = null; cb && cb(); } }
     }
@@ -85,7 +103,7 @@
 
   /* ----- percorso ----- */
   function go(i) {
-    step = i; show('intro', false); show('sheet', false); $('sheet').replaceChildren();
+    step = i; show('sheet', false); $('sheet').replaceChildren();
     if (i >= STEPS.length) return last_();
     const s = STEPS[i]; setScene(s.scene); mist(); wiping = true; Sound.play(s.scene);
     $('wipe').textContent = i ? 'Pulisci anche questo' : 'Passa il dito sul vetro'; show('wipe');
@@ -118,8 +136,10 @@
   function open() { save(1); Sound.chime(); show('final', false); scrollTo(0, 0); show('voucher'); $('voucher').scrollTop = 0; clearFog(); document.querySelector('.ticket').focus({ preventScroll: true }); }
 
   function sound() { Sound.start(); show('sound'); }
-  $('start').onclick = () => { sound(); go(0); };
-  $('again').onclick = () => { save(0); show('voucher', false); sound(); go(0); };
+  $('start').onclick = e => { e.stopPropagation(); sound(); prologo(); };
+  // un tocco passa alla frase successiva
+  $('prologo').onclick = () => { if (beat >= 0 && beat < PROLOGO.length && !$('frase').classList.contains('esce')) avanti(); };
+  $('again').onclick = () => { save(0); show('voucher', false); sound(); prologo(); };
   $('sound').onclick = e => { const b = e.currentTarget, on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); Sound.mute(!on); };
   Sound.onSing = (i, d) => { if (draw.sing) draw.sing(i, d); };
   // tocca un uccellino e lui canta
@@ -127,11 +147,11 @@
 
   let lw = innerWidth;
   addEventListener('resize', () => { // la tastiera cambia solo l'altezza: in quel caso non si ridisegna
-    if (innerWidth === lw && document.activeElement === $('word')) return; lw = innerWidth; const was = fogOn; size(); if (was) { mist(); if (step < 0) prepInk(); if (step >= 4) fc.style.pointerEvents = 'none'; }
+    if (innerWidth === lw && document.activeElement === $('word')) return; lw = innerWidth; const was = fogOn; size(); if (was) { mist(); if (step >= 4) fc.style.pointerEvents = 'none'; }
   });
 
   size();
-  if (saved()) { step = 5; setScene('pool'); fogOn = false; fc.style.opacity = 0; fc.style.pointerEvents = 'none'; show('intro', false); show('voucher'); }
-  else { mist(); (document.fonts ? document.fonts.load('100px Dito', 'Martina') : Promise.resolve()).then(prepInk, prepInk); }
+  if (saved()) { step = 5; setScene('pool'); fogOn = false; fc.style.opacity = 0; fc.style.pointerEvents = 'none'; show('prologo', false); show('voucher'); }
+  else mist();
   requestAnimationFrame(frame);
 })();

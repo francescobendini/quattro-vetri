@@ -4,14 +4,19 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Per Martina</title>
-<meta name="description" content="Quattro vetri appannati e un messaggio nascosto.">
+<meta name="description" content="C’è qualcosa per te.">
 <meta name="robots" content="noindex,nofollow">
-<meta name="theme-color" content="#0c2b33">
+<meta name="theme-color" content="#000000">
 <link rel="icon" href="icon.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/reenie-beanie-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
+<section id="prologo" class="prologo">
+  <h1 class="sr">Per Martina</h1>
+  <button id="start" type="button"><span>Tocca lo schermo</span><small>e alza il volume</small></button>
+  <div id="frase" class="frase" aria-live="polite"></div>
+</section>
 <canvas id="scene" aria-hidden="true"></canvas>
 <canvas id="fog" aria-hidden="true"></canvas>
 
@@ -20,12 +25,6 @@
 </button>
 
 <main id="stage">
-  <section id="intro" class="intro">
-    <h1 class="sr">Martina</h1>
-    <p>Qualcuno ha nascosto un regalo per te dietro quattro vetri appannati.</p>
-    <button id="start" class="btn" type="button">Inizia</button>
-    <small>Alza il volume del telefono</small>
-  </section>
 
   <button id="wipe" class="wipe" type="button" hidden>Passa il dito sul vetro</button>
 
@@ -62,8 +61,8 @@
   </section>
 </main>
 <noscript>Per aprire il regalo serve JavaScript attivo.</noscript>
-<script src="audio.js"></script>
-<script src="scenes.js"></script>
-<script src="app.js"></script>
+<script src="audio.js?v=2"></script>
+<script src="scenes.js?v=2"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

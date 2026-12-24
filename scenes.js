@@ -21,18 +21,6 @@ const Scenes = (() => {
   }
   function hill(g, W, H, y, amp, seed, fill) { const r = seeded(seed), p = []; for (let i = -1; i <= 7; i++) p.push([W * i / 6, y + (r() - .5) * 2 * amp]); g.fillStyle = fill; g.beginPath(); smooth(g, p); g.lineTo(W * 1.3, H); g.lineTo(-W * .3, H); g.fill(); }
 
-  /* ---------- 0. Luci di Natale ---------- */
-  function lights(W, H) {
-    const cols = ['255,196,110', '232,92,60', '95,190,180', '255,226,170'], sp = cols.map(c => layer(80, 80, g => { g.fillStyle = `rgba(${c},.5)`; ell(g, 40, 40, 34, 34); g.strokeStyle = `rgba(${c},.55)`; g.lineWidth = 2.5; g.stroke(); }));
-    const bs = Array.from({ length: 34 }, (_, i) => ({ x: random(), y: random() * .85, r: R(14, 52), k: i % 4, p: R(0, TAU), v: R(.3, 1) }));
-    const bg = layer(W, H, g => { g.fillStyle = grad(g, 0, 0, 0, H, '#0a2a3a', '#12343d', '#0b1e26'); g.fillRect(0, 0, W, H); });
-    return (g, t) => {
-      g.drawImage(bg, 0, 0, W, H); g.globalCompositeOperation = 'lighter';
-      bs.forEach(b => { g.globalAlpha = .45 + .4 * sin(t * b.v + b.p); g.drawImage(sp[b.k], b.x * W - b.r + sin(t * .2 + b.p) * 10, b.y * H - b.r, b.r * 2, b.r * 2); });
-      g.globalAlpha = 1; g.globalCompositeOperation = 'source-over';
-    };
-  }
-
   /* ---------- 1. Uccellini ---------- */
   function bird(g, x, y, s, dir, c, open, hop, blink, tilt) {
     g.save(); g.translate(x, y - hop * s * .5); g.scale(dir * s, s);
@@ -312,5 +300,5 @@ const Scenes = (() => {
       g.drawImage(palms, 0, 0, W, H);
     };
   }
-  return { lights, birds, rain, lava, gallery, pool, DPR };
+  return { birds, rain, lava, gallery, pool, DPR };
 })();

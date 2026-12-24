@@ -63,7 +63,29 @@ const Sound = (() => {
     return songs[i](p, t || ac.currentTime + .02);
   }
 
+  // colpo grave con armonici udibili anche dall'altoparlante del telefono
+  function thump(out, g, f = 95) { const t = ac.currentTime + .01; tone(out, t, .24, f, f * .45, g, 'sine', .004); tone(out, t, .13, f * 2.4, f * 1.1, g * .5, 'triangle', .003); }
+  function boom() { if (!ac || !current) return; const o = current.g, t = ac.currentTime + .01; tone(o, t, 1.8, 120, 38, .5, 'sine', .006); tone(o, t, 1.1, 262, 82, .2, 'triangle', .006); tone(verb, t, 1.4, 196, 98, .3, 'triangle', .01); }
+  // salita di tensione di `s` secondi, poi silenzio
+  function riser(s) {
+    if (!ac || !current) return; const o = current.g, t = ac.currentTime + .01, e = ac.createGain(), f = ac.createBiquadFilter(), n = ac.createBufferSource();
+    e.gain.setValueAtTime(.001, t); e.gain.exponentialRampToValueAtTime(.3, t + s); e.gain.linearRampToValueAtTime(0, t + s + .06); e.connect(o); e.connect(verb);
+    n.buffer = noiseBuf; n.loop = true; f.type = 'bandpass'; f.Q.value = 2; f.frequency.setValueAtTime(250, t); f.frequency.exponentialRampToValueAtTime(4200, t + s); n.connect(f).connect(e); n.start(t); n.stop(t + s + .1);
+    [220, 233.1, 329.6].forEach(q => { const w = ac.createOscillator(), wg = ac.createGain(); w.type = 'triangle'; w.frequency.setValueAtTime(q, t); w.frequency.exponentialRampToValueAtTime(q * 2, t + s); wg.gain.value = .3; w.connect(wg).connect(e); w.start(t); w.stop(t + s + .1); });
+  }
+
   const scenes = {
+    suspense(g, every) {
+      bed(g, brownBuf, 'lowpass', 220, .5, .22);
+      // archi bassi, dissonanti e tremolanti
+      [110, 116.5, 164.8].forEach((f, i) => {
+        const o = ac.createOscillator(), l = ac.createBiquadFilter(), e = ac.createGain(), v = ac.createOscillator(), vg = ac.createGain();
+        o.type = 'sawtooth'; o.frequency.value = f; l.type = 'lowpass'; l.frequency.value = 480; e.gain.value = .045; v.frequency.value = 5.2 + i * .7; vg.gain.value = .022;
+        v.connect(vg).connect(e.gain); o.connect(l).connect(e); e.connect(g); o.start(); v.start(); g.parts = (g.parts || []).concat(o, v);
+      });
+      let k = 0;
+      every(() => { const p = k++ % 2; thump(g, p ? .34 : .5, p ? 84 : 98); return p ? Math.max(430, 980 - k * 9) : 250; });
+    },
     birds(g, every) {
       bed(g, noiseBuf, 'bandpass', 700, .4, .012);
       let k = 0;
@@ -118,7 +140,7 @@ const Sound = (() => {
     if (!current) return;
     const c = current; c.alive = false; current = null;
     c.g.gain.cancelScheduledValues(ac.currentTime); c.g.gain.setTargetAtTime(0, ac.currentTime, .25);
-    setTimeout(() => c.g.disconnect(), 1800);
+    setTimeout(() => { c.g.disconnect(); (c.g.parts || []).forEach(o => o.stop()); }, 1800);
   }
   function chime() { if (!ac) return; [659.3, 987.8, 1318.5].forEach((f, i) => { tone(master, ac.currentTime + i * .11, 1.3, f, f, .11); tone(verb, ac.currentTime + i * .11, 1.3, f, f, .08); }); }
   function nope() { if (!ac) return; tone(master, ac.currentTime, .22, 210, 150, .2, 'triangle'); }
@@ -126,5 +148,5 @@ const Sound = (() => {
   document.addEventListener('visibilitychange', () => { if (ac) document.hidden ? ac.suspend() : ac.resume(); });
   // dopo una chiamata o un blocco schermo iOS può sospendere l'audio: il tocco lo riattiva
   document.addEventListener('pointerdown', () => { if (ac && ac.state !== 'running') ac.resume(); });
-  return { start, play, stop, sing, chime, nope, mute, onSing: null, _setup: setup, _scenes: scenes };
+  return { start, play, stop, boom, riser, sing, chime, nope, mute, onSing: null, _setup: setup, _scenes: scenes };
 })();

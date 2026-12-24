@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Per Martina</title>
+<meta name="description" content="Quattro vetri appannati e un messaggio nascosto.">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0c2b33">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/reenie-beanie-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<canvas id="scene" aria-hidden="true"></canvas>
+<canvas id="fog" aria-hidden="true"></canvas>
+
+<button id="sound" class="sound" type="button" aria-pressed="true" aria-label="Suono" hidden>
+  <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5V5.5L7.5 9.5z" fill="currentColor"/><path class="on" d="M15.5 9a4 4 0 0 1 0 6M18 6.5a8 8 0 0 1 0 11"/><path class="off" d="M16 9.5l5 5M21 9.5l-5 5"/></svg>
+</button>
+
+<main id="stage">
+  <section id="intro" class="intro">
+    <h1 class="sr">Martina</h1>
+    <p>Qualcuno ha nascosto un regalo per te dietro quattro vetri appannati.</p>
+    <button id="start" class="btn" type="button">Inizia</button>
+    <small>Alza il volume del telefono</small>
+  </section>
+
+  <button id="wipe" class="wipe" type="button" hidden>Passa il dito sul vetro</button>
+
+  <section id="sheet" class="sheet" aria-live="polite" hidden></section>
+
+  <section id="final" class="final" hidden>
+    <p>Un canto, la pioggia calda, il calore, le sculture. C’è un posto vicino a Firenze che ti farà pensare a tutti e quattro.</p>
+    <div class="pieces" id="pieces" aria-label="Pezzi di parola trovati"></div>
+    <form id="form" autocomplete="off">
+      <label for="word">Metti in ordine i pezzi e scrivi il suo nome</label>
+      <input id="word" name="word" type="text" maxlength="30" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="done">
+      <p id="msg" class="msg" role="status"></p>
+      <button class="btn" type="submit">Apri il regalo</button>
+    </form>
+  </section>
+
+  <section id="voucher" class="voucher" hidden>
+    <article class="ticket" tabindex="-1">
+      <header>
+        <p>Buono regalo per</p>
+        <h2>Martina</h2>
+      </header>
+      <ul>
+        <li><b>Una giornata intera ad Asmana</b><span>Terme, saune e relax, senza guardare l’orologio</span></li>
+        <li><b>Una notte a Firenze</b><span>Si dorme in città, il rientro può aspettare</span></li>
+        <li><b>Un giro per la città</b><span>Io e te, tra sculture e stradine</span></li>
+      </ul>
+      <footer>
+        <p>Buon Natale, amore.<br>Scegli tu la data.</p>
+        <p class="sign">Francesco</p>
+      </footer>
+    </article>
+    <button id="again" class="link" type="button">Rifai il percorso</button>
+  </section>
+</main>
+<noscript>Per aprire il regalo serve JavaScript attivo.</noscript>
+<script src="audio.js"></script>
+<script src="scenes.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
